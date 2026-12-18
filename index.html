@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REST API Architecture Teaching Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#122139;--panel2:#0b1727;--line:#2b405b;--text:#e8f0fb;--muted:#a9bad0;--accent:#55d6e8;--code:#07101c}
+body.light{color-scheme:light;--bg:#f4f7fb;--panel:#fff;--panel2:#edf2f8;--line:#c5d1e0;--text:#101c2e;--muted:#34455b;--accent:#005c75;--code:#e9eff6}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,Arial,sans-serif}
+header{padding:38px 6%;background:linear-gradient(135deg,var(--panel),var(--bg));border-bottom:1px solid var(--line)}
+h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.12;margin:.3em 0;color:var(--text)}h2{font-size:1.8rem;margin:.2em 0 .5em;color:var(--text)}h3{color:var(--text);margin:.2em 0 .5em}
+p,li,td{color:var(--muted)}strong,b{color:var(--text)}a{color:var(--accent)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 4%;display:flex;gap:8px;align-items:center;overflow:auto}
+nav a{white-space:nowrap;text-decoration:none;padding:7px 10px;border-radius:8px;color:var(--muted);font-size:.9rem}nav a:hover{background:var(--panel2);color:var(--text)}
+button{cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:9px 13px;background:var(--panel2);color:var(--text);font-weight:650}
+button:hover,button.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,var(--panel2))}
+#theme{margin-left:auto;white-space:nowrap}
+main{max-width:1150px;margin:auto;padding:25px 20px 60px}section{margin:28px 0;scroll-margin-top:75px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:19px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.eyebrow{color:var(--accent);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;font-weight:800}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:4px 10px;margin:4px;color:var(--muted);font-size:.8rem}
+code{color:var(--accent);font-family:ui-monospace,Consolas,monospace}pre{white-space:pre-wrap;overflow:auto;background:var(--code);color:var(--text);border:1px solid var(--line);padding:15px;border-radius:10px;font: .9rem/1.6 ui-monospace,Consolas,monospace}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(120px,1fr));gap:12px;margin:18px 0}
+.node{position:relative;text-align:center;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:15px 8px;min-height:105px}
+.node:not(:last-child):after{content:"➜";position:absolute;right:-17px;top:38%;color:var(--accent);font-size:20px;z-index:1}
+.node b{display:block}.node small{color:var(--muted)}
+@media(max-width:700px){.flow{grid-template-columns:1fr}.node:not(:last-child):after{content:"↓";right:48%;top:auto;bottom:-22px}.node{min-height:auto}nav{position:static}}
+table{border-collapse:collapse;width:100%;margin:12px 0}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{color:var(--text)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.tabpane{display:none}.tabpane.active{display:block}
+.step{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);margin:8px 0}.step.active{border-color:var(--accent)}
+.callout{border-left:4px solid var(--accent);padding:10px 14px;background:var(--panel2);border-radius:0 9px 9px 0}
+footer{text-align:center;color:var(--muted);border-top:1px solid var(--line);padding:24px}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">Backend engineering · classroom edition</div>
+<h1>REST API Architecture<br><span style="color:var(--accent)">Three-Tier Teaching Lab</span></h1>
+<p>Explain HTTP methods, the three-tier architecture, request/response data flow, and a Node.js implementation step by step.</p>
+<span class="pill">3-tier architecture</span><span class="pill">Animated request flow</span><span class="pill">Node.js / Express</span><span class="pill">Light + Dark mode</span>
+</header>
+<nav>
+<a href="#three-tier">3-tier model</a><a href="#methods">HTTP methods</a><a href="#flow">Data flow</a><a href="#code">Node.js code</a><a href="#production">Production</a><a href="#errors">Status codes</a>
+<button id="theme" type="button">☀ Switch to light mode</button>
+</nav>
+<main>
+<section id="three-tier"><div class="eyebrow">01 · Core architecture</div><h2>What is Three-Tier Architecture?</h2>
+<p>Three-tier architecture separates an application into three logical responsibilities. A tier can be deployed separately, but three tiers do not automatically mean three physical servers or three microservices.</p>
+<div class="grid">
+<div class="card"><div class="eyebrow">Tier 1</div><h3>Presentation tier</h3><p><b>Where:</b> Browser, mobile app, desktop UI.</p><ul><li>Displays information to the user.</li><li>Collects input and performs UI-level checks.</li><li>Sends HTTP requests to the API.</li><li>Displays the response or error.</li></ul><code>GET /api/v1/users/42</code></div>
+<div class="card"><div class="eyebrow">Tier 2</div><h3>Application / business tier</h3><p><b>Where:</b> API server, controllers, services, business rules.</p><ul><li>Receives and routes HTTP requests.</li><li>Authenticates and authorizes the caller.</li><li>Validates input and enforces business rules.</li><li>Calls the data tier and creates the response.</li></ul><code>userService.findById(42)</code></div>
+<div class="card"><div class="eyebrow">Tier 3</div><h3>Data tier</h3><p><b>Where:</b> PostgreSQL, MySQL, MongoDB, Redis.</p><ul><li>Stores and retrieves persistent data.</li><li>Enforces constraints and indexes.</li><li>Runs queries and transactions.</li><li>Returns records to the application tier.</li></ul><code>SELECT ... FROM users</code></div>
+</div>
+<div class="card"><h3>Request goes forward; response comes back</h3>
+<div class="flow"><div class="node"><b>Tier 1</b><small>Browser / App</small></div><div class="node"><b>HTTP request →</b><small>Method, URL, headers</small></div><div class="node"><b>Tier 2</b><small>API + business logic</small></div><div class="node"><b>Database query →</b><small>Repository / SQL</small></div><div class="node"><b>Tier 3</b><small>Database</small></div></div>
+<div class="callout">Response path: Database result → service/business logic → controller creates HTTP status + JSON → client displays the result.</div></div>
+<div class="card"><h3>Restaurant analogy</h3><table><tr><th>Tier</th><th>Analogy</th><th>Software role</th></tr><tr><td>Presentation</td><td>Customer and menu</td><td>Collects the order and displays the result</td></tr><tr><td>Application</td><td>Waiter and kitchen coordination</td><td>Checks rules and coordinates the work</td></tr><tr><td>Data</td><td>Inventory and order records</td><td>Stores and retrieves authoritative information</td></tr></table></div>
+<div class="callout">Important distinction: a tier usually describes a deployment boundary; a layer describes a code responsibility. Controller, service and repository can all live inside one deployed Node.js application tier.</div>
+</section>
+<section id="methods"><div class="eyebrow">02 · HTTP semantics</div><h2>REST API Methods</h2>
+<div class="grid">
+<div class="card"><h3 style="color:#15945b">GET · Read</h3><p>Retrieve a resource representation. Safe and idempotent.</p><code>GET /users/42</code></div>
+<div class="card"><h3 style="color:#087f99">POST · Create / process</h3><p>Submit data for processing; often creates a resource. Not inherently idempotent.</p><code>POST /users</code></div>
+<div class="card"><h3 style="color:#946000">PUT · Replace</h3><p>Replace the target resource state. Idempotent.</p><code>PUT /users/42</code></div>
+<div class="card"><h3 style="color:#315fb5">PATCH · Partial update</h3><p>Apply a partial change. Idempotency depends on the operation.</p><code>PATCH /users/42</code></div>
+<div class="card"><h3 style="color:#b72e5a">DELETE · Remove</h3><p>Request removal. Idempotent in intended effect.</p><code>DELETE /users/42</code></div>
+</div>
+<div class="card"><h3>Method comparison</h3><table><tr><th>Method</th><th>Safe?</th><th>Idempotent?</th><th>Typical success</th></tr><tr><td>GET</td><td>Yes</td><td>Yes</td><td>200 / 304</td></tr><tr><td>POST</td><td>No</td><td>Usually no</td><td>201 / 202</td></tr><tr><td>PUT</td><td>No</td><td>Yes</td><td>200 / 204</td></tr><tr><td>PATCH</td><td>No</td><td>Depends</td><td>200 / 204</td></tr><tr><td>DELETE</td><td>No</td><td>Yes</td><td>204 / 200</td></tr></table><p>Idempotent means repeating the same request has the same intended effect—not necessarily the exact same response code or body.</p></div>
+</section>
+<section id="flow"><div class="eyebrow">03 · Interactive animation</div><h2>Trace a request through the system</h2><p>Scenario: client requests user profile 42. Press Play to step through the lifecycle.</p>
+<div class="card"><div class="tabs"><button class="flowbtn active" data-step="0">1 · Client</button><button class="flowbtn" data-step="1">2 · Gateway</button><button class="flowbtn" data-step="2">3 · API</button><button class="flowbtn" data-step="3">4 · Database</button><button class="flowbtn" data-step="4">5 · Response</button><button id="play">▶ Play sequence</button></div>
+<div class="flow"><div class="node"><b>Client</b><small>GET /users/42</small></div><div class="node"><b>Gateway</b><small>TLS / rate limit</small></div><div class="node"><b>API server</b><small>Auth / controller</small></div><div class="node"><b>Service + DB</b><small>Business logic / query</small></div><div class="node"><b>Client</b><small>200 + JSON</small></div></div>
+<div id="stepinfo" class="step active"><h3>Step 1: Client sends request</h3><p>The browser or mobile app sends method, URL, headers and optional body. The Authorization header can carry a bearer token.</p><pre>GET /api/v1/users/42 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer &lt;access-token&gt;</pre></div>
+</div></section>
+<section id="code"><div class="eyebrow">04 · Node.js / Express walkthrough</div><h2>How the code maps to the tiers</h2>
+<p>The UI is Tier 1. Express routes, middleware, controllers and services belong to Tier 2. The repository communicates with Tier 3.</p>
+<div class="tabs"><button class="codetab active" data-panel="route">Route</button><button class="codetab" data-panel="controller">Controller</button><button class="codetab" data-panel="service">Service</button><button class="codetab" data-panel="repo">Repository</button><button class="codetab" data-panel="client">Client</button></div>
+<div id="route" class="tabpane active card"><h3>Tier 2: Route and middleware</h3><pre>import express from "express";
+import { getUser } from "./user.controller.js";
+
+const router = express.Router();
+router.get("/:id", authenticate, getUser);
+app.use(express.json());
+app.use("/api/v1/users", router);</pre><p>Middleware runs before the controller. Authentication can reject a request before business logic runs.</p></div>
+<div id="controller" class="tabpane card"><h3>Tier 2: Controller</h3><pre>export async function getUser(req, res, next) {
+  try {
+    const user = await userService.findById(req.params.id);
+    if (!user) {
+      return res.status(404).json({
+        error: { code: "USER_NOT_FOUND" }
+      });
+    }
+    return res.status(200).json({ data: user });
+  } catch (err) {
+    next(err);
+  }
+}</pre><p>Controller translates HTTP input into a use case and maps the result back to an HTTP response.</p></div>
+<div id="service" class="tabpane card"><h3>Tier 2: Business service</h3><pre>export const userService = {
+  async findById(id) {
+    if (!/^\\d+$/.test(id)) {
+      const error = new Error("Invalid user id");
+      error.status = 400;
+      throw error;
+    }
+    return userRepository.findById(Number(id));
+  }
+};</pre><p>Business rules belong here—not in the UI and not buried inside SQL.</p></div>
+<div id="repo" class="tabpane card"><h3>Tier 2 to Tier 3: Repository</h3><pre>export const userRepository = {
+  async findById(id) {
+    return db.user.findUnique({
+      where: { id },
+      select: { id: true, name: true, email: true }
+    });
+  }
+};</pre><p>The repository isolates database access. Use parameterized queries or safe ORM APIs to prevent SQL injection.</p></div>
+<div id="client" class="tabpane card"><h3>Tier 1: Client request</h3><pre>const response = await fetch(
+  "https://api.example.com/api/v1/users/42",
+  { headers: { Accept: "application/json",
+               Authorization: `Bearer ${token}` } }
+);
+if (!response.ok) throw new Error(`HTTP ${response.status}`);
+const result = await response.json();
+console.log(result.data.name);</pre><p>A resolved fetch promise does not guarantee a 2xx response. Check response.ok and handle errors.</p></div>
+</section>
+<section id="production"><div class="eyebrow">05 · Senior developer checklist</div><h2>Production-level concerns</h2>
+<div class="grid">
+<div class="card"><h3>Security</h3><ul><li>Authentication and authorization</li><li>Input validation and output filtering</li><li>TLS and secret management</li><li>Rate limiting and request size limits</li><li>Never expose stack traces or tokens</li></ul></div>
+<div class="card"><h3>Reliability</h3><ul><li>Timeouts and bounded retries</li><li>Idempotency keys for retryable operations</li><li>Transactions for multi-write consistency</li><li>Health checks and graceful shutdown</li></ul></div>
+<div class="card"><h3>Performance</h3><ul><li>Pagination and filtering</li><li>Indexes based on query patterns</li><li>Cache with explicit freshness rules</li><li>Avoid N+1 queries</li></ul></div>
+<div class="card"><h3>Observability</h3><ul><li>Structured logs</li><li>Correlation / trace IDs</li><li>Latency percentiles and error rates</li><li>Distributed tracing across services</li></ul></div>
+</div>
+<div class="card"><h3>Classroom challenge</h3><p>Design <code>POST /api/v1/orders</code>. Ask students to define the request body, validation, authentication, business rules, database transaction, status code, response and retry strategy. A successful synchronous create commonly returns <code>201 Created</code>; a queued asynchronous workflow may return <code>202 Accepted</code>.</p></div>
+</section>
+
+<section id="errors">
+ <div class="eyebrow">06 · Status codes and failure design</div><h2>Make outcomes explicit</h2>
+ <div class="card"><table><thead><tr><th>Status</th><th>Meaning</th><th>Typical API use</th></tr></thead><tbody>
+ <tr><td><code>200 OK</code></td><td>Successful request</td><td>GET, or update returning representation</td></tr>
+ <tr><td><code>201 Created</code></td><td>Resource created</td><td>POST; include a Location header when useful</td></tr>
+ <tr><td><code>202 Accepted</code></td><td>Accepted, not completed</td><td>Async job queued; return job/status URL</td></tr>
+ <tr><td><code>204 No Content</code></td><td>Success, no response body</td><td>DELETE or update with no representation</td></tr>
+ <tr><td><code>400 Bad Request</code></td><td>Malformed / invalid input</td><td>Invalid syntax or request shape</td></tr>
+ <tr><td><code>401 Unauthorized</code></td><td>Authentication missing or invalid</td><td>Token absent, expired or invalid</td></tr>
+ <tr><td><code>403 Forbidden</code></td><td>Authenticated but not allowed</td><td>Insufficient permission</td></tr>
+ <tr><td><code>404 Not Found</code></td><td>Target not found</td><td>Unknown resource</td></tr>
+ <tr><td><code>409 Conflict</code></td><td>State conflict</td><td>Duplicate unique value / version conflict</td></tr>
+ <tr><td><code>429 Too Many Requests</code></td><td>Rate limit exceeded</td><td>Client exceeded quota</td></tr>
+ <tr><td><code>500 Internal Server Error</code></td><td>Unexpected server failure</td><td>Do not leak stack traces or secrets</td></tr>
+ </tbody></table></div>
+</section>
+</main>
+<footer>REST API Architecture Teaching Lab · Single-file HTML · Works offline in a modern browser</footer>
+<script>
+const body=document.body,themeBtn=document.getElementById('theme');
+function setTheme(t){body.classList.toggle('light',t==='light');themeBtn.textContent=t==='light'?'☾ Switch to dark mode':'☀ Switch to light mode';try{localStorage.setItem('restLabTheme',t)}catch(e){}}
+let saved='dark';try{saved=localStorage.getItem('restLabTheme')||'dark'}catch(e){}setTheme(saved);
+themeBtn.addEventListener('click',()=>setTheme(body.classList.contains('light')?'dark':'light'));
+const trace=[
+['Client sends request','The client sends method, URL, headers and optional body. The Authorization header can carry a bearer token.','GET /api/v1/users/42 HTTP/1.1\nHost: api.example.com\nAccept: application/json\nAuthorization: Bearer <access-token>'],
+['Gateway checks the edge request','The gateway terminates TLS, applies routing and may enforce WAF and rate-limit policies before forwarding the request.','TLS → WAF → rate-limit check → upstream API'],
+['API middleware and controller run','The server parses HTTP, assigns request context, authenticates the caller and routes the request to the controller.','authenticate(req, res, next)\n// valid? next() : return 401'],
+['Service and database execute','The service applies business rules. The repository runs a parameterized query or safe ORM call.','SELECT id, name, email\nFROM users\nWHERE id = $1;'],
+['Response returns to client','The controller serializes a safe representation and chooses a status code. The response travels back through the gateway.','HTTP/1.1 200 OK\nContent-Type: application/json\n\n{"data":{"id":42,"name":"Asha"}}']
+];
+let step=0,timer=null;const info=document.getElementById('stepinfo');
+function showStep(i){step=i;document.querySelectorAll('.flowbtn').forEach((b,n)=>b.classList.toggle('active',n===i));info.classList.add('active');info.innerHTML='<h3>Step '+(i+1)+': '+trace[i][0]+'</h3><p>'+trace[i][1]+'</p><pre></pre>';info.querySelector('pre').textContent=trace[i][2]}
+document.querySelectorAll('.flowbtn').forEach(b=>b.addEventListener('click',()=>{clearInterval(timer);showStep(Number(b.dataset.step))}));
+document.getElementById('play').addEventListener('click',()=>{clearInterval(timer);showStep(0);timer=setInterval(()=>{if(step>=4){clearInterval(timer);return}showStep(step+1)},1800)});
+document.querySelectorAll('.codetab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.codetab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tabpane').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.panel).classList.add('active')}));
+</script>
+</body>
+</html>
