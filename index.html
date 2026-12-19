@@ -26,6 +26,22 @@ code{color:var(--accent);font-family:ui-monospace,Consolas,monospace}pre{white-s
 .node{position:relative;text-align:center;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:15px 8px;min-height:105px}
 .node:not(:last-child):after{content:"➜";position:absolute;right:-17px;top:38%;color:var(--accent);font-size:20px;z-index:1}
 .node b{display:block}.node small{color:var(--muted)}
+
+.main-image {
+    width: 100%;
+    margin: 10px 0 25px;
+    border-radius: 15px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+}
+
+.main-image img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 420px;
+    object-fit: cover;
+}
 @media(max-width:700px){.flow{grid-template-columns:1fr}.node:not(:last-child):after{content:"↓";right:48%;top:auto;bottom:-22px}.node{min-height:auto}nav{position:static}}
 table{border-collapse:collapse;width:100%;margin:12px 0}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{color:var(--text)}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.tabpane{display:none}.tabpane.active{display:block}
@@ -45,6 +61,11 @@ footer{text-align:center;color:var(--muted);border-top:1px solid var(--line);pad
 <button id="theme" type="button">☀ Switch to light mode</button>
 </nav>
 <main>
+  <!-- Main top image -->
+    <div class="main-image">
+        <img src="image.jpg" alt="REST API Architecture">
+    </div>
+  
 <section id="three-tier"><div class="eyebrow">01 · Core architecture</div><h2>What is Three-Tier Architecture?</h2>
 <p>Three-tier architecture separates an application into three logical responsibilities. A tier can be deployed separately, but three tiers do not automatically mean three physical servers or three microservices.</p>
 <div class="grid">
